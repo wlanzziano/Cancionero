@@ -376,7 +376,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.3.1</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.4.1</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -416,7 +416,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v7.3.1</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v7.4.1</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -564,7 +564,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
   <div class="modal-box" id="generic-modal-content"></div>
 </div>
 <script>
-const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxsCUdNViMcFXa_zUgjOxNHB5Rwtomd7CmE-XN8vlefFW0LuV9U-PFE9kKP53uCiwrPkA/exec';
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxMPz4W8L9ttqhGm-HEXPyZqUGrf0PFvkXIfn8gDeQL59osRmlDEJOjkGuM2ok5ypo/exec';
 const NS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const NF=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 
@@ -2172,6 +2172,15 @@ function closeModal(){
   document.getElementById('generic-modal').classList.remove('open');
 }
 
+function showInspiration(){
+  if(!currentSong || !currentSong.inspiration) return;
+  const html = `<div style="padding:4px 0">
+    <div style="background:var(--green-bg);border:1px solid var(--green-border);border-radius:var(--r-sm);padding:16px;color:var(--text);line-height:1.7;white-space:pre-wrap">${escH(currentSong.inspiration)}</div>
+    <button onclick="closeModal()" style="width:100%;margin-top:16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;color:var(--text);cursor:pointer">Cerrar</button>
+  </div>`;
+  openModal('💡 Inspiración: ' + currentSong.title, html);
+}
+
 function openSpotifyPlaylist(){
   if(!currentSetlist) return;
   const slSongs = (currentSetlist.songs||[]).map(sid=>songs.find(s=>String(s.id)===String(sid))).filter(Boolean);
@@ -2258,7 +2267,7 @@ function renderSetlistPlay(){
     
     s.sections.forEach(sec => {
       const isBold = sec.label ? ['coro','estribillo','chorus'].some(k => sec.label.toLowerCase().indexOf(k) >= 0) : false;
-      const isInstr = sec.label ? ['intro','instrumental'].some(k => sec.label.toLowerCase().indexOf(k) >= 0) : false;
+      const isInstr = sec.label ? ['intro','instrumental','solo'].some(k => sec.label.toLowerCase().indexOf(k) >= 0) : false;
       
       if(sec.label) secs += `<div class="sec-label${isBold?' bold':''}">${escH(sec.label)}</div>`;
       
@@ -3539,7 +3548,7 @@ function exportSetlistPDF(){
 
 // ── Conversor de texto ────────────────────────────────────
 const CONV_CHORD_RE=/^[A-G][b#]?(?:m|maj|min|dim|aug|sus[24]?|add\\d|M|[0-9])*(?:\/[A-G][b#]?)?$/;
-const CONV_SEC_RE=/^(INTRO|CORO|VERSO|PUENTE|BRIDGE|OUTRO|FINAL|ESTRIBILLO|INTERLUDIO|INSTRUMENTAL|PRE[\\s-]?CORO|POST[\\s-]?CORO)(\\s.*)?$/i;
+const CONV_SEC_RE=/^(INTRO|CORO|VERSO|PUENTE|BRIDGE|OUTRO|FINAL|ESTRIBILLO|INTERLUDIO|INSTRUMENTAL|SOLO|PRE[\\s-]?CORO|POST[\\s-]?CORO)(\\s.*)?$/i;
 
 function convIsChord(t){return CONV_CHORD_RE.test(t.trim());}
 function convIsChordLine(line){
@@ -3923,8 +3932,8 @@ function drawSong(){
   const canEdit=currentUser.role==='admin'||currentUser.role==='editor';
   let secs='';
   
-  // Detectar si una sección es instrumental (solo intro e instrumental)
-  const instrumentalLabels = ['intro','instrumental'];
+  // Detectar si una sección es instrumental (intro, instrumental, solo)
+  const instrumentalLabels = ['intro','instrumental','solo'];
   function isInstrumental(label){
     if(!label) return false;
     const l = label.toLowerCase().trim();
@@ -4026,6 +4035,7 @@ function drawSong(){
         ${s.youtube?`<a href="https://www.youtube.com/watch?v=${s.youtube}" target="_blank" class="listen-btn listen-youtube" title="Abrir en YouTube"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg> YouTube</a>`:''}
       </div>`:''}
       ${s.notes?`<div class="song-notes" style="background:var(--accent-bg);border:1px solid var(--accent);border-radius:var(--r-sm);padding:12px 14px;margin-top:12px;font-size:14px;color:var(--text)"><span style="font-weight:600;color:var(--accent)">📝 Notas:</span> ${escH(s.notes)}</div>`:''}
+      ${s.inspiration?`<button class="sv-action-btn" onclick="showInspiration()" style="margin-top:12px;width:100%;justify-content:center;background:var(--green-bg);border-color:var(--green-border);color:var(--green)">💡 Ver inspiración de la canción</button>`:''}
     </div>
     <div class="sv-controls" id="sv-controls-inline">
       <div class="t-group"><span class="t-label">Tono</span><button class="t-btn" onclick="doTranspose(-1)">&#8722;</button><span class="t-badge" onclick="resetTranspose()" style="cursor:pointer" title="Click para volver a tonalidad original">${badge}</span><button class="t-btn" onclick="doTranspose(1)">+</button></div>
@@ -4283,6 +4293,7 @@ function formHTML(s){
         <div class="hint">Pega los enlaces de las plataformas donde esté la canción</div>
       </div>
       <div class="field"><label>Notas <span style="font-size:11px;color:var(--text3)">(capo, intro especial, indicaciones...)</span></label><textarea id="f-notes" style="min-height:60px" placeholder="Ej: Capo 2, intro con arpegio, rasgueo lento...">${escH(s&&s.notes?s.notes:'')}</textarea></div>
+      <div class="field"><label>Inspiración <span style="font-size:11px;color:var(--text3)">(contexto bíblico, historia de la canción...)</span></label><textarea id="f-inspiration" style="min-height:80px" placeholder="Ej: Basada en el Salmo 23, escrita durante un retiro de Emaús en 2018...">${escH(s&&s.inspiration?s.inspiration:'')}</textarea></div>
       <div class="field"><label>Etiquetas</label>
         <div id="tag-chips-wrap" style="display:flex;flex-wrap:wrap;gap:6px;min-height:36px;margin-bottom:8px"></div>
         <div style="display:flex;gap:8px">
@@ -4326,6 +4337,7 @@ function getFormValues(){
   const bpm=bpmEl&&bpmEl.value?parseInt(bpmEl.value)||'':'';
   const version=(document.getElementById('f-version')||{}).value||'';
   const notes=(document.getElementById('f-notes')||{}).value||'';
+  const inspiration=(document.getElementById('f-inspiration')||{}).value||'';
   if(!title){alert('El título es obligatorio');return null;}
   if(!body){alert('La letra es obligatoria');return null;}
   var spInput=document.getElementById('f-spotify');
@@ -4344,13 +4356,13 @@ function getFormValues(){
   var meter=meterEl?meterEl.value:'';
   // Obtener visibilidad
   const visVals=getVisibilityValues();
-  return{title,artist,key,bpm,version,notes,meter,tags,spotify,youtube,body,...visVals};
+  return{title,artist,key,bpm,version,notes,inspiration,meter,tags,spotify,youtube,body,...visVals};
 }
 async function saveSongNew(){
   const vals=getFormValues();if(!vals)return;
   const {title,artist,key,bpm,body,visibility,allowedUsers,allowedGroups}=vals;
   const btn=document.getElementById('save-btn');btn.disabled=true;btn.textContent='Guardando...';
-  const r=await api({action:'add',song:{title,artist,key,bpm,version:(vals.version||''),meter:(vals.meter||''),tags:(vals.tags||[]),spotify:(vals.spotify||''),youtube:(vals.youtube||''),notes:(vals.notes||''),sections:parseBody(body),createdBy:currentUser.name,visibility:visibility||'public',allowedUsers:allowedUsers||[],allowedGroups:allowedGroups||[]}});
+  const r=await api({action:'add',song:{title,artist,key,bpm,version:(vals.version||''),meter:(vals.meter||''),tags:(vals.tags||[]),spotify:(vals.spotify||''),youtube:(vals.youtube||''),notes:(vals.notes||''),inspiration:(vals.inspiration||''),sections:parseBody(body),createdBy:currentUser.name,visibility:visibility||'public',allowedUsers:allowedUsers||[],allowedGroups:allowedGroups||[]}});
   if(r.ok){await loadSongs();showList();toast('✓ Canción guardada');}
   else{toast('Error: '+r.error);btn.disabled=false;btn.textContent='Guardar canción';}
 }
@@ -4358,7 +4370,7 @@ async function saveSongEdit(id){
   const vals=getFormValues();if(!vals)return;
   const {title,artist,key,bpm,body,visibility,allowedUsers,allowedGroups}=vals;
   const btn=document.getElementById('save-btn');btn.disabled=true;btn.textContent='Guardando...';
-  const r=await api({action:'edit',song:{id,title,artist,key,bpm,version:(vals.version||''),meter:(vals.meter||''),tags:(vals.tags||[]),spotify:(vals.spotify||''),youtube:(vals.youtube||''),notes:(vals.notes||''),sections:parseBody(body),visibility:visibility||'public',allowedUsers:allowedUsers||[],allowedGroups:allowedGroups||[]}});
+  const r=await api({action:'edit',song:{id,title,artist,key,bpm,version:(vals.version||''),meter:(vals.meter||''),tags:(vals.tags||[]),spotify:(vals.spotify||''),youtube:(vals.youtube||''),notes:(vals.notes||''),inspiration:(vals.inspiration||''),sections:parseBody(body),visibility:visibility||'public',allowedUsers:allowedUsers||[],allowedGroups:allowedGroups||[]}});
   if(r.ok){
     // Recargar canciones del servidor para tener datos frescos (incluyendo meter, tpSpeed)
     await loadSongs();
