@@ -376,7 +376,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.4.1</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.5.1</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -416,7 +416,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v7.4.1</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v7.5.1</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -3419,131 +3419,98 @@ function exportSetlistPDF(){
   const slSongs=(currentSetlist.songs||[]).map(function(id){return songs.find(function(s){return String(s.id)===String(id);});}).filter(Boolean);
   if(!slSongs.length){toast('El setlist no tiene canciones');return;}
 
-  function buildSongHTML(song){
-    const st=0;
-    function buildSection(sec){
-      var isBold=sec.label?['coro','estribillo','chorus'].some(function(k){return sec.label.toLowerCase().indexOf(k)>=0;}):false;
-      let html='';
-      if(sec.label) html+='<div class="sec'+(isBold?' sec-bold':'')+'">'+escH(sec.label)+'</div>';
-      (sec.lines||[]).forEach(function(line){
-        if(!line.lyric&&!line.chords.length) return;
-        const lyric=line.lyric||'';
-        const positions=[...line.chords].sort(function(a,b){return a.pos-b.pos;});
-        let segments=[];
-        if(!positions.length){
-          segments.push({chord:'',lyric:lyric});
-        } else {
-          if(positions[0].pos>0) segments.push({chord:'',lyric:lyric.slice(0,positions[0].pos)});
-          positions.forEach(function(ch,i){
-            const np=positions[i+1]?positions[i+1].pos:lyric.length;
-            segments.push({chord:txChord(ch.ch,st),lyric:lyric.slice(ch.pos,np)});
+  toast('Preparando PDF...');
+  loadJsPDF(function(){ exportSetlistPDFDirect(slSongs); });
+}
+
+function exportSetlistPDFDirect(slSongs){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageW = 190, marginX = 10, marginY = 12;
+  let y = marginY;
+
+  // Título setlist
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(26, 16, 51);
+  doc.text(currentSetlist.name, marginX, y); y += 6;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(107, 99, 160);
+  doc.text(slSongs.length + ' canción' + (slSongs.length !== 1 ? 'es' : '') + ' · Cancionero Católico', marginX, y); y += 4;
+
+  doc.setDrawColor(83, 74, 183);
+  doc.setLineWidth(0.7);
+  doc.line(marginX, y, marginX + pageW, y); y += 8;
+
+  slSongs.forEach((song, songIdx) => {
+    if (songIdx > 0) { doc.addPage(); y = marginY; }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.setTextColor(83, 74, 183);
+    doc.text((songIdx + 1) + '. ' + song.title, marginX, y); y += 5;
+
+    const bpmInfo = song.bpm ? ' · ' + song.bpm + ' BPM' : '';
+    const meterInfo = song.meter ? ' · ' + song.meter : '';
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(107, 99, 160);
+    doc.text(song.artist + bpmInfo + meterInfo, marginX, y); y += 6;
+
+    (song.sections || []).forEach(sec => {
+      const isBold = sec.label ? ['coro','estribillo','chorus'].some(k => sec.label.toLowerCase().indexOf(k) >= 0) : false;
+      if (y > 275) { doc.addPage(); y = marginY; }
+
+      if (sec.label) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(isBold ? 83 : 155, isBold ? 74 : 147, isBold ? 183 : 196);
+        doc.text(sec.label.toUpperCase(), marginX, y); y += 4;
+      }
+
+      (sec.lines || []).forEach(line => {
+        if (!line.lyric && !line.chords.length) { y += 1.5; return; }
+        if (y > 280) { doc.addPage(); y = marginY; }
+
+        const chords = [...line.chords].sort((a, b) => a.pos - b.pos);
+        if (chords.length) {
+          doc.setFont('courier', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(83, 74, 183);
+          let chordLine = '';
+          let lastPos = 0;
+          chords.forEach(ch => {
+            chordLine += ' '.repeat(Math.max(0, ch.pos - lastPos)) + ch.ch;
+            lastPos = ch.pos + ch.ch.length;
           });
+          doc.text(chordLine, marginX, y); y += 3;
         }
-        let cells='';
-        segments.forEach(function(seg){
-          cells+='<td class="tc"><div class="ch">'+(seg.chord||'&nbsp;')+'</div>';
-          cells+='<div class="ly'+(isBold?' ly-bold':'')+'">'+( escH(seg.lyric)||'&nbsp;')+'</div></td>';
+
+        doc.setFont('courier', isBold ? 'bold' : 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(26, 16, 51);
+        doc.splitTextToSize(line.lyric || '', pageW).forEach(l => {
+          if (y > 280) { doc.addPage(); y = marginY; }
+          doc.text(l, marginX, y); y += 3.2;
         });
-        html+='<div class="block"><table><tr>'+cells+'</tr></table></div>';
       });
-      return html;
-    }
-    const secs=song.sections||[];
-    // 1 columna — todas las secciones juntas
-    let col1html='';
-    secs.forEach(function(sec){ col1html+=buildSection(sec); });
-    // 2 columnas — mitad cada una
-    const mid=Math.ceil(secs.length/2);
-    let c1='',c2='';
-    secs.forEach(function(sec,i){ if(i<mid) c1+=buildSection(sec); else c2+=buildSection(sec); });
-    const bpmInfo=song.bpm?' · '+song.bpm+' BPM':'';
-    const meterInfo=song.meter?' · '+song.meter:'';
-    return '<div class="song-page">'+
-      '<div class="sheader">'+
-      '<div class="stitle">'+escH(song.title)+'</div>'+
-      '<div class="smeta">'+escH(song.artist)+bpmInfo+meterInfo+'</div>'+
-      '</div>'+
-      // Empieza en 1 columna — el script decide si cambia a 2
-      '<div class="content-1col">'+col1html+'</div>'+
-      '<div class="content-2col" style="display:none">'+
-        '<div class="cols"><div class="col">'+c1+'</div><div class="col">'+c2+'</div></div>'+
-      '</div>'+
-      '</div>';
+      y += 2;
+    });
+  });
+
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(196, 192, 216);
+    doc.text('Cancionero Católico · ' + currentSetlist.name + ' · Pág ' + i + '/' + pageCount, 200, 290, { align: 'right' });
   }
 
-  let allSongs='';
-  slSongs.forEach(function(song){ allSongs+=buildSongHTML(song); });
-
-  const win=window.open('','_blank');
-  win.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'+
-    '<title>'+escH(currentSetlist.name)+'</title><style>'+
-    '@page{size:A4 portrait;margin:10mm 10mm}'+
-    '*{box-sizing:border-box;margin:0;padding:0}'+
-    'html,body{font-family:Arial,sans-serif;color:#1a1033;width:190mm}'+
-    '#wrap{transform-origin:top left;width:190mm}'+
-    // Encabezado del setlist
-    '.sl-header{border-bottom:3px solid #534ab7;padding-bottom:6px;margin-bottom:10px}'+
-    '.sl-title{font-size:20px;font-weight:bold;color:#1a1033}'+
-    '.sl-meta{font-size:10px;color:#6b63a0;margin-top:2px}'+
-    // Cada canción
-    '.song-page{padding-bottom:8px;break-inside:avoid}'+
-    '.song-page:not(:last-child){break-after:page}'+
-    '.sheader{margin-bottom:6px}'+
-    '.stitle{font-size:14px;font-weight:bold;color:#534ab7;margin-bottom:1px}'+
-    '.smeta{font-size:9px;color:#6b63a0}'+
-    '.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}'+
-    '.col{min-width:0}'+
-    '.sec{font-size:7px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;'+
-    'color:#9b93c4;margin:8px 0 2px;padding-bottom:2px;border-bottom:1px solid #e8e5f5}'+
-    '.sec:first-child{margin-top:0}'+
-    '.block{margin-bottom:1px}table{border-collapse:collapse}'+
-    '.tc{vertical-align:bottom;padding:0;white-space:pre;min-width:4px}'+
-    '.ch{font-family:monospace;font-size:9px;font-weight:bold;color:#534ab7;line-height:1.2;white-space:pre}'+
-    '.ly{font-family:monospace;font-size:10px;color:#1a1033;line-height:1.3;white-space:pre}'+'.ly-bold{font-weight:700;color:#1a1033}'+'.sec-bold{color:#534ab7;font-weight:900}'+
-    '.footer{display:none}'+
-    '@media print{html,body{width:190mm}#wrap{transform:none!important;width:190mm}}'+
-    '</style></head><body>'+
-    '<div id="wrap">'+
-    '<div class="sl-header">'+
-    '<div class="sl-title">'+escH(currentSetlist.name)+'</div>'+
-    '<div class="sl-meta">'+slSongs.length+' canción'+(slSongs.length!==1?'es':'')+' · Cancionero Católico</div>'+
-    '</div>'+
-    allSongs+
-    '</div>'+
-    '<script>'+
-    'window.onload=function(){'+
-    '  function process(){'+
-    '    var mmToPx=96/25.4;'+
-    '    var maxH=Math.floor(277*mmToPx);'+
-    '    var pages=document.querySelectorAll(".song-page");'+
-    '    pages.forEach(function(page){'+
-    '      var c1=page.querySelector(".content-1col");'+
-    '      var c2=page.querySelector(".content-2col");'+
-    '      c1.style.display="block";c2.style.display="none";'+
-    '      page.style.zoom="";'+
-    '      var h1=page.getBoundingClientRect().height;'+
-    '      if(h1<=maxH){'+
-    '        return;'+
-    '      }'+
-    '      c1.style.display="none";c2.style.display="block";'+
-    '      var h2=page.getBoundingClientRect().height;'+
-    '      if(h2>maxH){'+
-    '        var z=maxH/h2;'+
-    '        page.style.zoom=z;'+
-    '      }'+
-    '    });'+
-    '  }'+
-    '  requestAnimationFrame(function(){'+
-    '    requestAnimationFrame(function(){'+
-    '      process();'+
-    '      setTimeout(function(){window.print();},300);'+
-    '    });'+
-    '  });'+
-    '};'+
-    '<style>#back-btn{position:fixed;top:16px;left:16px;z-index:9999;background:#534ab7;color:#fff;border:none;border-radius:50px;padding:10px 18px;font-size:14px;font-family:Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;gap:6px}@media print{#back-btn{display:none!important}}<\/style>'+'<button id="back-btn" onclick="window.close()">&#8592; Volver</button>'+
-    '<style>#back-btn{position:fixed;top:16px;left:16px;z-index:9999;background:#534ab7;color:#fff;border:none;border-radius:50px;padding:10px 18px;font-size:14px;font-family:Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}@media print{#back-btn{display:none!important}}<\/style><button id="back-btn" onclick="window.close()">&#8592; Volver</button>'+
-    '<\/script></body></html>');
-  win.document.close();
+  const filename = currentSetlist.name.replace(/[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ ]/g, '').replace(/\s+/g, '_') + '.pdf';
+  downloadPDF(doc, filename);
 }
 
 // ── Conversor de texto ────────────────────────────────────
@@ -4638,7 +4605,130 @@ function parseLine(line){
 function songToText(s){
   let out='';s.sections.forEach(sec=>{if(sec.label)out+='# '+sec.label+'\n';sec.lines.forEach(line=>{if(!line.lyric&&!line.chords.length){out+='\n';return;}let row=line.lyric;[...line.chords].sort((a,b)=>{if(b.pos!==a.pos)return b.pos-a.pos;return(b.order||0)-(a.order||0);}).forEach(c=>{row=row.slice(0,c.pos)+'['+c.ch+']'+row.slice(c.pos);});out+=row+'\n';});});return out.trim();
 }
+
+// Carga dinámica de jsPDF (solo cuando se necesita)
+var jsPDFLoaded = false;
+function loadJsPDF(cb){
+  if(jsPDFLoaded && window.jspdf){ cb(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+  s.onload = function(){ jsPDFLoaded = true; cb(); };
+  s.onerror = function(){ toast('Error cargando PDF. Usando vista previa...'); exportPDFPreview(); };
+  document.head.appendChild(s);
+}
+
 function exportPDF(){
+  toast('Preparando PDF...');
+  loadJsPDF(function(){ exportPDFDirect(); });
+}
+
+function exportPDFDirect(){
+  const s=currentSong,st=semitones;
+  const badge=st===0?'Tono original':(st>0?'+':'')+st+' semitonos desde '+s.key;
+  const bpmInfo=s.bpm?' · '+s.bpm+' BPM':'';
+  const meterInfo=s.meter?' · '+s.meter:'';
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageW = 190, marginX = 10;
+  let y = 12;
+
+  // Título
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(26, 16, 51);
+  doc.text(s.title, marginX, y); y += 7;
+
+  // Meta
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(107, 99, 160);
+  doc.text(s.artist + bpmInfo + meterInfo, marginX, y); y += 5;
+
+  // Badge
+  doc.setFillColor(238, 238, 255);
+  doc.roundedRect(marginX, y - 3, doc.getTextWidth(badge) + 6, 5, 1, 1, 'F');
+  doc.setFontSize(8);
+  doc.setTextColor(83, 74, 183);
+  doc.text(badge, marginX + 3, y); y += 8;
+
+  // Línea
+  doc.setDrawColor(83, 74, 183);
+  doc.setLineWidth(0.5);
+  doc.line(marginX, y, marginX + pageW, y); y += 6;
+
+  // Renderizar secciones
+  s.sections.forEach(sec => {
+    const isBold = sec.label ? ['coro','estribillo','chorus'].some(k => sec.label.toLowerCase().indexOf(k) >= 0) : false;
+
+    if (y > 275) { doc.addPage(); y = 12; }
+
+    if (sec.label) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(isBold ? 83 : 155, isBold ? 74 : 147, isBold ? 183 : 196);
+      doc.text(sec.label.toUpperCase(), marginX, y); y += 4;
+    }
+
+    (sec.lines || []).forEach(line => {
+      if (!line.lyric && !line.chords.length) { y += 2; return; }
+      if (y > 280) { doc.addPage(); y = 12; }
+
+      const chords = [...line.chords].sort((a, b) => a.pos - b.pos);
+      if (chords.length) {
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(83, 74, 183);
+        let chordLine = '';
+        let lastPos = 0;
+        chords.forEach(ch => {
+          chordLine += ' '.repeat(Math.max(0, ch.pos - lastPos)) + txChord(ch.ch, st);
+          lastPos = ch.pos + txChord(ch.ch, st).length;
+        });
+        doc.text(chordLine, marginX, y); y += 3.5;
+      }
+
+      doc.setFont('courier', isBold ? 'bold' : 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(26, 16, 51);
+      const lyric = line.lyric || '';
+      doc.splitTextToSize(lyric, pageW).forEach(l => {
+        if (y > 280) { doc.addPage(); y = 12; }
+        doc.text(l, marginX, y); y += 3.5;
+      });
+    });
+    y += 2;
+  });
+
+  // Footer
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(196, 192, 216);
+    doc.text('Cancionero Católico', 200, 290, { align: 'right' });
+  }
+
+  const filename = s.title.replace(/[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ ]/g, '').replace(/\s+/g, '_') + '.pdf';
+  downloadPDF(doc, filename);
+}
+
+function downloadPDF(doc, filename){
+  const blob = doc.output('blob');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 100);
+  toast('✓ PDF descargado');
+}
+
+// Fallback: vista previa para imprimir
+function exportPDFPreview(){
   const s=currentSong,st=semitones;
   const badge=st===0?'Tono original':(st>0?'+':'')+st+' semitonos desde '+s.key;
   const bpmInfo=s.bpm?' · '+s.bpm+' BPM':'';
@@ -4673,7 +4763,6 @@ function exportPDF(){
     return html;
   }
 
-  // Dividir secciones en dos columnas equilibradas por mitad
   const secs=s.sections;
   const mid=Math.ceil(secs.length/2);
   let col1='',col2='';
@@ -4682,64 +4771,30 @@ function exportPDF(){
     else col2+=buildSection(sec);
   });
 
-  // Abrir ventana nueva — imprimir directamente sin descargar
   const win=window.open('','_blank');
   win.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'+
     '<title>'+escH(s.title)+'</title><style>'+
-    '@page{size:A4 portrait;margin:10mm 10mm}'+
-    '*{box-sizing:border-box;margin:0;padding:0}'+
+    '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box;margin:0;padding:0}'+
     'html,body{width:190mm;font-family:Arial,sans-serif;color:#1a1033}'+
-    // Escala automática — JS la ajusta después
     '#wrap{transform-origin:top left;width:190mm}'+
     '.header{border-bottom:2px solid #534ab7;padding-bottom:6px;margin-bottom:8px}'+
     'h1{font-size:18px;color:#1a1033;margin-bottom:2px}'+
     '.meta{font-size:10px;color:#6b63a0;margin-bottom:3px}'+
     '.badge{display:inline-block;background:#eeeeff;color:#534ab7;border-radius:3px;font-size:9px;padding:1px 6px}'+
-    '.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}'+
-    '.col{min-width:0}'+
-    '.sec{font-size:8px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;'+
-    'color:#9b93c4;margin:10px 0 3px;padding-bottom:2px;border-bottom:1px solid #e8e5f5}'+
-    '.sec:first-child{margin-top:0}'+
-    '.block{margin-bottom:1px}'+
-    'table{border-collapse:collapse}'+
+    '.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.col{min-width:0}'+
+    '.sec{font-size:8px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;color:#9b93c4;margin:10px 0 3px;padding-bottom:2px;border-bottom:1px solid #e8e5f5}.sec:first-child{margin-top:0}'+
+    '.block{margin-bottom:1px}table{border-collapse:collapse}'+
     '.tc{vertical-align:bottom;padding:0;white-space:pre;min-width:4px}'+
     '.ch{font-family:monospace;font-size:10px;font-weight:bold;color:#534ab7;line-height:1.2;white-space:pre}'+
-    '.ly{font-family:monospace;font-size:11px;color:#1a1033;line-height:1.4;white-space:pre}'+'.ly-bold{font-weight:700;color:#1a1033}'+'.sec-bold{color:#534ab7;font-weight:900}'+
-    '.footer{margin-top:8px;padding-top:4px;border-top:1px solid #e8e5f5;'+
-    'text-align:right;font-size:8px;color:#c4c0d8}'+
-    '@media print{html,body{width:190mm}#wrap{transform:none!important;width:190mm}'+
-    '.footer{position:fixed;bottom:8mm;right:10mm}}'+
-    '</style></head><body>'+
-    '<div id="wrap">'+
-    '<div class="header">'+
-    '<h1>'+escH(s.title)+'</h1>'+
-    '<div class="meta">'+escH(s.artist)+bpmInfo+meterInfo+tagsInfo+'</div>'+
-    '<span class="badge">'+badge+'</span>'+
-    '</div>'+
-    '<div class="cols">'+
-    '<div class="col">'+col1+'</div>'+
-    '<div class="col">'+col2+'</div>'+
-    '</div>'+
-    '<div class="footer">Cancionero Católico</div>'+
-    '</div>'+
-    // Script que escala automáticamente para que quepa en A4
-    '<script>'+
-    'window.onload=function(){'+
-    '  var wrap=document.getElementById("wrap");'+
-    '  var pageH=297; var pageW=190;'+  // A4 en mm (área útil con márgenes 10mm)
-    '  var mmToPx=96/25.4;'+
-    '  var maxH=(pageH)*mmToPx;'+
-    '  var maxW=(pageW)*mmToPx;'+
-    '  var actualH=wrap.scrollHeight;'+
-    '  var actualW=wrap.scrollWidth;'+
-    '  var scaleH=maxH/actualH;'+
-    '  var scaleW=maxW/actualW;'+
-    '  var scale=Math.min(scaleH,scaleW,1);'+ // nunca ampliar, solo reducir
-    '  if(scale<1) wrap.style.zoom=scale;'+
-    '  setTimeout(function(){window.print();},400);'+
-    '};'+
-    '<\/script>'+
-    '<style>#back-btn{position:fixed;top:16px;left:16px;z-index:9999;background:#534ab7;color:#fff;border:none;border-radius:50px;padding:10px 18px;font-size:14px;font-family:Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;gap:6px}@media print{#back-btn{display:none!important}}<\/style>'+'<button id="back-btn" onclick="window.close()">&#8592; Volver</button>'+
+    '.ly{font-family:monospace;font-size:11px;color:#1a1033;line-height:1.4;white-space:pre}.ly-bold{font-weight:700}.sec-bold{color:#534ab7;font-weight:900}'+
+    '.footer{margin-top:8px;padding-top:4px;border-top:1px solid #e8e5f5;text-align:right;font-size:8px;color:#c4c0d8}'+
+    '@media print{#back-btn{display:none!important}}'+
+    '</style></head><body><div id="wrap">'+
+    '<div class="header"><h1>'+escH(s.title)+'</h1><div class="meta">'+escH(s.artist)+bpmInfo+meterInfo+tagsInfo+'</div><span class="badge">'+badge+'</span></div>'+
+    '<div class="cols"><div class="col">'+col1+'</div><div class="col">'+col2+'</div></div>'+
+    '<div class="footer">Cancionero Católico</div></div>'+
+    '<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script>'+
+    '<button id="back-btn" onclick="window.close()" style="position:fixed;top:16px;left:16px;z-index:9999;background:#534ab7;color:#fff;border:none;border-radius:50px;padding:10px 18px;font-size:14px;cursor:pointer">&#8592; Volver</button>'+
     '</body></html>');
   win.document.close();
 }
