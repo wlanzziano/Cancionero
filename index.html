@@ -1448,7 +1448,8 @@ function renderChordsList(list, canEdit){
     {label:'Menores',      suffixes:['minor','minor7','minor9','minor6','minor11','minor13','minor6add9','minormajor7','minoradd9']},
     {label:'Dominantes',   suffixes:['dominant7','dominant9','dominant11','dominant13','dominant7sus4','dominant7flat5','dominant7sharp5','dominant7flat9','dominant7sharp9']},
     {label:'Suspendidos',  suffixes:['sus2','sus4']},
-    {label:'Aumentados / Disminuidos', suffixes:['augmented','diminished','diminished7','halfdiminished']},
+    {label:'Aumentados',   suffixes:['augmented','aug','aug7','aug9','augmaj7','augmaj9']},
+    {label:'Disminuidos',  suffixes:['diminished','diminished7','halfdiminished','dim','dim7']},
   ];
 
   function guessCategory(ch){
@@ -1457,11 +1458,18 @@ function renderChordsList(list, canEdit){
       if(CATS[ci].suffixes.indexOf(dbSuffix)>=0) return CATS[ci].label;
     }
     var sfx=(ch.name.match(/^[A-G][b#]?(.*)/)||[])[1]||'';
-    if(!sfx||sfx.match(/^(maj7?|maj9|maj6|add9|6|9)$/i)) return 'Mayores';
-    if(sfx.match(/^m($|7|9|6|11|13|aj)/i)) return 'Menores';
-    if(sfx.match(/^7/)) return 'Dominantes';
+    // Disminuidos primero (antes de menores para evitar conflicto con m7b5)
+    if(sfx.match(/^dim/i)) return 'Disminuidos';
+    // Aumentados
+    if(sfx.match(/^aug/i)) return 'Aumentados';
+    // Menores (incluye m, m7, m9, m11, m13, m6, mmaj7, m7b5, m7#5, etc.)
+    if(sfx.match(/^m($|[^a])/i)) return 'Menores';
+    // Dominantes (7, 9, 11, 13 y sus variaciones)
+    if(sfx.match(/^(7|9(?!sus)|11|13)/)) return 'Dominantes';
+    // Suspendidos
     if(sfx.match(/^sus/)) return 'Suspendidos';
-    if(sfx.match(/^(aug|dim)/i)) return 'Aumentados / Disminuidos';
+    // Mayores (maj7, maj9, 6, add9, 5, etc. o sin sufijo)
+    if(!sfx||sfx.match(/^(maj|6|5|add)/i)) return 'Mayores';
     return 'Mayores';
   }
 
