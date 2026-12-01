@@ -379,7 +379,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.5.8</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.5.9</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -419,7 +419,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v7.5.8</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v7.5.9</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -1235,9 +1235,12 @@ function buildChordSVG(position, size){
   });
 
   // Detectar si trastes son absolutos o relativos
-  // Si algún traste > 5 y baseFret > 1, son absolutos (del Excel)
-  const maxFret = Math.max(...frets.filter(f => f > 0));
-  const isAbsolute = baseFret > 1 && maxFret >= baseFret;
+  // Si el traste mínimo (>0) >= baseFret, son absolutos (del Excel)
+  // Si el traste mínimo es 1-5 y baseFret > 1, son relativos (del JSON)
+  const fretsPositivos = frets.filter(f => f > 0);
+  const minFret = fretsPositivos.length ? Math.min(...fretsPositivos) : 1;
+  const maxFret = fretsPositivos.length ? Math.max(...fretsPositivos) : 1;
+  const isAbsolute = baseFret > 1 && minFret >= baseFret;
 
   // Dedos / notas
   frets.forEach((fret,s)=>{
