@@ -379,7 +379,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.5.6</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.5.7</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -419,7 +419,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v7.5.6</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v7.5.7</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -1239,10 +1239,12 @@ function buildChordSVG(position, size){
     const x = padL + s*strGap;
     if(fret===-1||fret==='x'||fret===0){
       const sym = (fret===-1||fret==='x') ? '×' : '○';
-      const col = (fret===-1||fret==='x') ? 'var(--red)' : 'var(--text2)';
+      const col = (fret===-1||fret==='x') ? 'var(--red)' : 'var(--green)';
       svg += `<text x="${x}" y="${padT-10*scale}" text-anchor="middle" font-size="${fs2}" fill="${col}">${sym}</text>`;
     } else {
-      const cy = padT + (fret-0.5)*fretGap;
+      // Calcular posición relativa al baseFret
+      const relativeFret = fret - baseFret + 1;
+      const cy = padT + (relativeFret-0.5)*fretGap;
       const finger = fingers ? fingers[s] : 0;
       svg += `<circle cx="${x}" cy="${cy}" r="${r}" fill="var(--accent)"/>`;
       if(finger && finger>0){
