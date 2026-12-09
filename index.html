@@ -379,7 +379,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.6.0</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.6.1</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -419,7 +419,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v7.6.0</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v7.6.1</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -3634,24 +3634,33 @@ async function init(){calcCH();loadSavedTheme();
     try{
       currentUser=JSON.parse(saved);
       currentUser.role=String(currentUser.role||'').trim().toLowerCase();
-      // Validar sesión con el servidor (con timeout de 8 segundos)
-      const controller=new AbortController();
-      const timeout=setTimeout(()=>controller.abort(),8000);
-      try{
-        const r=await apiGet({action:'validate_session',token:currentUser.token});
-        clearTimeout(timeout);
-        if(r.ok && r.valid){
+      // Verificar si hay conexión a internet
+      const isOnline=navigator.onLine;
+      if(isOnline){
+        // Validar sesión con el servidor (con timeout de 8 segundos)
+        try{
+          const r=await apiGet({action:'validate_session',token:currentUser.token});
+          if(r.ok && r.valid){
+            document.getElementById('loading').classList.remove('show');
+            startSessionCheck();
+            showApp();loadSongs();loadEvents();loadCustomChords();loadSetlists();loadGroups();loadUserPrefs();loadUsersList();return;
+          }else{
+            localStorage.removeItem('cancionero_session');
+            currentUser=null;
+          }
+        }catch(e){
+          // Error de red = modo offline, continuar con sesión guardada
+          console.log('Sin conexión, usando sesión guardada');
           document.getElementById('loading').classList.remove('show');
-          startSessionCheck();
-          showApp();loadSongs();loadEvents();loadCustomChords();loadSetlists();loadGroups();loadUserPrefs();loadUsersList();return;
-        }else{
-          localStorage.removeItem('cancionero_session');
-          currentUser=null;
+          showApp();loadSongs();loadEvents();loadCustomChords();loadSetlists();loadGroups();loadUserPrefs();
+          showToast('⚡ Modo offline - usando datos guardados','info');return;
         }
-      }catch(e){
-        clearTimeout(timeout);
-        localStorage.removeItem('cancionero_session');
-        currentUser=null;
+      }else{
+        // Sin internet pero hay sesión guardada = modo offline
+        console.log('Offline detectado, usando sesión guardada');
+        document.getElementById('loading').classList.remove('show');
+        showApp();loadSongs();loadEvents();loadCustomChords();loadSetlists();loadGroups();loadUserPrefs();
+        showToast('📴 Sin conexión - modo offline','info');return;
       }
     }catch(e){
       localStorage.removeItem('cancionero_session');
