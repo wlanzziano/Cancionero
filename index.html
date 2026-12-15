@@ -409,7 +409,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v8.0.0f</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v8.0.0h</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -449,7 +449,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v8.0.0f</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v8.0.0h</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -4132,8 +4132,8 @@ function drawSong(){
       <div class="lyrics-wrap">${secs}</div>
     </div>`;
 }
-function doTranspose(d){semitones+=d;drawSong();updateFixedBadge();}
-function resetTranspose(){if(semitones!==0){semitones=0;drawSong();updateFixedBadge();toast('↺ Tonalidad original');}}
+function doTranspose(d){semitones+=d;drawSong();updateFixedBadge();if(liveSession&&liveSession.isLeader)sendLiveUpdate();}
+function resetTranspose(){if(semitones!==0){semitones=0;drawSong();updateFixedBadge();toast('↺ Tonalidad original');if(liveSession&&liveSession.isLeader)sendLiveUpdate();}}
 function updateFixedBadge(){
   const inlineBadge=document.querySelector('#sv-controls-inline .t-badge');
   const fixedBadge=document.getElementById('fixed-tone-badge');
@@ -4930,6 +4930,7 @@ function openSongDirect(id){
   semitones=0;tpPause();showView('song-view');drawSong();tpLoadSpeed();tpShowBar();window.scrollTo(0,0);
   var bgs=document.getElementById('btn-go-setlist');
   if(bgs)bgs.style.display=currentSetlist?'inline-flex':'none';
+  if(liveSession&&liveSession.isLeader)sendLiveUpdate();
 }
 function showVModal(title,matches){
   closeVModal();
@@ -5210,15 +5211,41 @@ function applyLiveState(state) {
     drawSong();
   }
 
-  // Aplicar scroll
-  if (state.scrollY !== undefined) {
-    window.scrollTo({top: state.scrollY, behavior: 'smooth'});
+  // Sincronizar teleprompter (solo si no es líder)
+  if (liveSession && !liveSession.isLeader) {
+    // Sincronizar velocidad
+    if (state.tpSpeed !== undefined && state.tpSpeed !== tpSpeed) {
+      tpSpeed = state.tpSpeed;
+      tpUpdateDisplay();
+    }
+    // Sincronizar estado activo/pausado
+    if (state.tpActive !== undefined) {
+      if (state.tpActive && !tpActive) {
+        tpActive = true;
+        var btn = document.getElementById('tp-auto-btn');
+        if (btn) { btn.innerHTML = '&#9646;&#9646;'; btn.classList.add('active'); }
+        // No iniciar el intervalo local, solo seguir el scroll del líder
+      } else if (!state.tpActive && tpActive) {
+        tpPause();
+      }
+    }
+    // Aplicar scroll (sin smooth cuando TP activo para evitar saltos)
+    if (state.scrollY !== undefined) {
+      window.scrollTo({top: state.scrollY, behavior: state.tpActive ? 'instant' : 'smooth'});
+    }
+  } else {
+    // Aplicar scroll normal para el líder (no debería pasar pero por si acaso)
+    if (state.scrollY !== undefined) {
+      window.scrollTo({top: state.scrollY, behavior: 'smooth'});
+    }
   }
 
   // Mostrar indicador de sincronización
   var indicator = document.getElementById('live-sync-indicator');
-  indicator.style.display = 'flex';
-  setTimeout(function() { indicator.style.display = 'none'; }, 2000);
+  if (indicator) {
+    indicator.style.display = 'flex';
+    setTimeout(function() { indicator.style.display = 'none'; }, 1000);
+  }
 }
 
 // Función para que el líder envíe actualizaciones
@@ -5230,7 +5257,9 @@ async function sendLiveUpdate() {
     transpose: semitones || 0,
     scrollY: Math.round(window.scrollY),
     setlistId: currentSetlist ? currentSetlist.id : '',
-    songIndex: 0
+    songIndex: 0,
+    tpActive: tpActive || false,
+    tpSpeed: tpSpeed || 1
   };
 
   try {
