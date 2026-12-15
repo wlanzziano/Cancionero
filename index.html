@@ -357,6 +357,36 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
 @media(max-width:480px) and (orientation:portrait){.chord-table{font-size:11px}.chord-cell{font-size:11px}.lyric-cell{font-size:11px}.lyrics-wrap{font-size:11px}}
 @media(max-width:380px) and (orientation:portrait){.chord-table{font-size:10px}.chord-cell{font-size:10px}.lyric-cell{font-size:10px}}
 @media(max-width:380px){.lyric-line{font-size:11px}.chord-pill{font-size:10px}}
+/* ═══ SESIONES EN VIVO ═══ */
+.live-banner{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(52,211,153,0.15),rgba(167,139,250,0.15));border:1px solid var(--green-border);border-radius:var(--r);padding:10px 14px;margin-bottom:12px;animation:livePulse 2s ease-in-out infinite}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:0.85}}
+.live-dot{width:10px;height:10px;border-radius:50%;background:var(--green);animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+.live-info{flex:1;font-size:13px;color:var(--text)}
+.live-code{font-family:var(--font-mono);font-weight:700;color:var(--accent);font-size:15px;letter-spacing:2px}
+.live-btn{background:var(--red-bg);border:1px solid var(--red-border);border-radius:var(--r-sm);color:var(--red);font-size:12px;padding:6px 12px;cursor:pointer}
+.live-btn:hover{background:var(--red)}
+.live-modal{display:none;position:fixed;inset:0;z-index:600;align-items:center;justify-content:center;padding:20px}
+.live-modal.open{display:flex}
+.live-modal-backdrop{position:absolute;inset:0;background:var(--overlay)}
+.live-modal-box{position:relative;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:24px;max-width:360px;width:100%;text-align:center}
+.live-modal-title{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text);margin-bottom:8px}
+.live-modal-sub{font-size:13px;color:var(--text2);margin-bottom:20px}
+.live-code-display{font-family:var(--font-mono);font-size:36px;font-weight:700;color:var(--accent);letter-spacing:6px;background:var(--accent-bg);border:2px dashed var(--accent-border);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.live-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:14px;color:var(--text);font-family:var(--font-mono);font-size:24px;text-align:center;letter-spacing:4px;text-transform:uppercase;outline:none}
+.live-input:focus{border-color:var(--accent)}
+.live-input::placeholder{color:var(--text3);letter-spacing:2px;font-size:14px}
+.live-participants{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
+.live-participant{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--text2)}
+.live-participant.leader{background:var(--accent-bg);border-color:var(--accent-border);color:var(--accent)}
+.live-actions{display:flex;gap:10px;margin-top:16px}
+.live-action-btn{flex:1;padding:12px;border-radius:var(--r-sm);font-family:var(--font-body);font-size:14px;font-weight:500;cursor:pointer;border:none}
+.live-action-btn.primary{background:var(--accent);color:#fff}
+.live-action-btn.primary:hover{background:var(--accent2)}
+.live-action-btn.secondary{background:var(--surface2);color:var(--text2);border:1px solid var(--border2)}
+.live-action-btn.danger{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.live-sync-indicator{position:fixed;bottom:80px;right:16px;background:var(--green-bg);border:1px solid var(--green-border);border-radius:20px;padding:6px 14px;font-size:12px;color:var(--green);display:none;align-items:center;gap:6px;z-index:150;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
 <body>
@@ -379,7 +409,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v7.6.2</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v8.0.0</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -419,7 +449,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v7.6.2</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v8.0.0</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -441,6 +471,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <div style="flex:1;overflow-y:auto">
       <div class="side-menu-item" onclick="closeSideMenu();showList()">&#127925; Canciones</div>
       <div class="side-menu-item" onclick="closeSideMenu();openSetlists()">&#127897;&#65039; Setlists</div>
+      <div class="side-menu-item" onclick="closeSideMenu();openLiveSessionMenu()" style="color:var(--green)">&#128225; Sesión en Vivo</div>
       <div class="side-menu-item" onclick="closeSideMenu();openCalendar()">&#128197; Calendario</div>
       <div class="side-menu-item" id="smenu-chords" onclick="closeSideMenu();openChordsManager()">&#127928; Acordes</div>
       <div class="side-menu-sep"></div>
@@ -463,6 +494,19 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <div class="side-menu-sep"></div>
     <div class="side-menu-item danger" onclick="closeSideMenu();doLogout()">&#8592; Cerrar sesión</div>
   </div>
+</div>
+
+<!-- Modal Sesiones en Vivo -->
+<div class="live-modal" id="live-modal">
+  <div class="live-modal-backdrop" onclick="closeLiveModal()"></div>
+  <div class="live-modal-box" id="live-modal-box">
+    <!-- Contenido dinámico -->
+  </div>
+</div>
+
+<!-- Indicador de sincronización -->
+<div class="live-sync-indicator" id="live-sync-indicator">
+  <span class="live-dot"></span> Sincronizado
 </div>
 
 <!-- Panel de temas -->
@@ -838,7 +882,22 @@ async function apiGet(params,signal){
     return r;
   }catch(e){
     if(e.message==='SESSION_EXPIRED')throw e;
-    if(signal)throw e; // Si tiene signal, re-lanzar para manejo especial
+    if(signal)throw e;
+    return{ok:false,error:'Error de red'};
+  }
+}
+async function apiPost(body){
+  try{
+    const res=await fetch(SCRIPT_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...body,token:currentUser?currentUser.token:''})
+    });
+    const r=await res.json();
+    if(r.error==='No autorizado'){handleSessionExpired();throw new Error('SESSION_EXPIRED');}
+    return r;
+  }catch(e){
+    if(e.message==='SESSION_EXPIRED')throw e;
     return{ok:false,error:'Error de red'};
   }
 }
@@ -4908,6 +4967,303 @@ if('serviceWorker' in navigator){
     });
   });
 }
+
+// ════════════════════════════════════════════════════════════════
+// SESIONES EN VIVO
+// ════════════════════════════════════════════════════════════════
+var liveSession = null; // {code, isLeader, leader, participants}
+var livePollingInterval = null;
+var lastLiveUpdate = null;
+
+function openLiveSessionMenu() {
+  var box = document.getElementById('live-modal-box');
+  if (liveSession) {
+    // Ya está en una sesión - mostrar estado
+    showLiveSessionStatus();
+  } else {
+    // Mostrar opciones: crear o unirse
+    box.innerHTML = '<div class="live-modal-title">📡 Sesión en Vivo</div>' +
+      '<div class="live-modal-sub">Sincroniza la pantalla con otros músicos en tiempo real</div>' +
+      '<div class="live-actions" style="flex-direction:column;gap:12px">' +
+        '<button class="live-action-btn primary" onclick="createLiveSession()" style="padding:16px">🎸 Crear sesión (soy el líder)</button>' +
+        '<button class="live-action-btn secondary" onclick="showJoinLiveSession()" style="padding:16px">🎵 Unirme a una sesión</button>' +
+      '</div>' +
+      '<div style="margin-top:20px;text-align:center"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cancelar</button></div>';
+  }
+  document.getElementById('live-modal').classList.add('open');
+}
+
+function closeLiveModal() {
+  document.getElementById('live-modal').classList.remove('open');
+}
+
+async function createLiveSession() {
+  var box = document.getElementById('live-modal-box');
+  box.innerHTML = '<div class="live-modal-title">⏳ Creando sesión...</div>';
+
+  try {
+    var r = await apiPost({action: 'live_create', setlistId: currentSetlist ? currentSetlist.id : ''});
+    if (r.ok) {
+      liveSession = {code: r.code, isLeader: true, leader: currentUser.name, participants: [currentUser.name]};
+      showLiveSessionStatus();
+      showToast('✅ Sesión creada: ' + r.code, 'success');
+    } else {
+      box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">' + (r.error || 'No se pudo crear la sesión') + '</div>' +
+        '<div class="live-actions"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cerrar</button></div>';
+    }
+  } catch(e) {
+    box.innerHTML = '<div class="live-modal-title">❌ Error de red</div><div class="live-modal-sub">No se pudo conectar al servidor</div>' +
+      '<div class="live-actions"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cerrar</button></div>';
+  }
+}
+
+function showJoinLiveSession() {
+  var box = document.getElementById('live-modal-box');
+  box.innerHTML = '<div class="live-modal-title">🎵 Unirse a sesión</div>' +
+    '<div class="live-modal-sub">Ingresa el código de 6 caracteres</div>' +
+    '<input type="text" class="live-input" id="live-join-code" placeholder="ABC123" maxlength="6" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key===\'Enter\')joinLiveSession()">' +
+    '<div class="live-actions">' +
+      '<button class="live-action-btn secondary" onclick="openLiveSessionMenu()">Atrás</button>' +
+      '<button class="live-action-btn primary" onclick="joinLiveSession()">Unirme</button>' +
+    '</div>';
+  setTimeout(function(){document.getElementById('live-join-code').focus();}, 100);
+}
+
+async function joinLiveSession() {
+  var code = (document.getElementById('live-join-code').value || '').trim().toUpperCase();
+  if (code.length !== 6) {
+    showToast('El código debe tener 6 caracteres', 'error');
+    return;
+  }
+
+  var box = document.getElementById('live-modal-box');
+  box.innerHTML = '<div class="live-modal-title">⏳ Conectando...</div>';
+
+  try {
+    var r = await apiPost({action: 'live_join', code: code});
+    if (r.ok) {
+      liveSession = {code: r.code, isLeader: r.isLeader, leader: r.leader, participants: r.participants || []};
+      showLiveSessionStatus();
+      startLivePolling();
+      // Aplicar estado inicial
+      if (r.state && r.state.songId) {
+        applyLiveState(r.state);
+      }
+      showToast('✅ Conectado a sesión de ' + r.leader, 'success');
+    } else {
+      box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">' + (r.error || 'Código inválido') + '</div>' +
+        '<div class="live-actions"><button class="live-action-btn secondary" onclick="showJoinLiveSession()">Reintentar</button></div>';
+    }
+  } catch(e) {
+    box.innerHTML = '<div class="live-modal-title">❌ Error de red</div>' +
+      '<div class="live-actions"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cerrar</button></div>';
+  }
+}
+
+function showLiveSessionStatus() {
+  var box = document.getElementById('live-modal-box');
+  var roleText = liveSession.isLeader ? '👑 Eres el líder' : '🎵 Siguiendo a ' + liveSession.leader;
+  var participantsHtml = liveSession.participants.map(function(p) {
+    var isLeader = p === liveSession.leader;
+    return '<span class="live-participant' + (isLeader ? ' leader' : '') + '">' + (isLeader ? '👑 ' : '') + escH(p) + '</span>';
+  }).join('');
+
+  box.innerHTML = '<div class="live-modal-title">📡 Sesión Activa</div>' +
+    '<div class="live-code-display">' + liveSession.code + '</div>' +
+    '<div style="font-size:14px;color:var(--text2);margin-bottom:12px">' + roleText + '</div>' +
+    '<div style="font-size:12px;color:var(--text3);margin-bottom:8px">Participantes:</div>' +
+    '<div class="live-participants">' + participantsHtml + '</div>' +
+    '<div class="live-actions">' +
+      '<button class="live-action-btn secondary" onclick="copyLiveCode()">📋 Copiar código</button>' +
+      '<button class="live-action-btn danger" onclick="leaveLiveSession()">' + (liveSession.isLeader ? '🛑 Terminar' : '🚪 Salir') + '</button>' +
+    '</div>' +
+    '<div style="margin-top:12px;text-align:center"><button class="live-action-btn secondary" onclick="closeLiveModal()" style="padding:8px 24px">Cerrar</button></div>';
+
+  updateLiveBanner();
+}
+
+function copyLiveCode() {
+  if (!liveSession) return;
+  navigator.clipboard.writeText(liveSession.code).then(function() {
+    showToast('📋 Código copiado: ' + liveSession.code, 'success');
+  });
+}
+
+function updateLiveBanner() {
+  // Mostrar banner en la vista principal si hay sesión activa
+  var existingBanner = document.getElementById('live-session-banner');
+  if (existingBanner) existingBanner.remove();
+
+  if (!liveSession) return;
+
+  var listWrap = document.querySelector('.list-wrap');
+  if (!listWrap) return;
+
+  var banner = document.createElement('div');
+  banner.id = 'live-session-banner';
+  banner.className = 'live-banner';
+  banner.innerHTML = '<span class="live-dot"></span>' +
+    '<div class="live-info">' +
+      (liveSession.isLeader ? '👑 Liderando sesión' : '🎵 Siguiendo a ' + liveSession.leader) +
+      ' · <span class="live-code">' + liveSession.code + '</span>' +
+    '</div>' +
+    '<button class="live-btn" onclick="openLiveSessionMenu()">Ver</button>';
+
+  var roleBar = listWrap.querySelector('.role-bar');
+  if (roleBar) {
+    roleBar.parentNode.insertBefore(banner, roleBar.nextSibling);
+  }
+}
+
+async function leaveLiveSession() {
+  if (!liveSession) return;
+
+  try {
+    if (liveSession.isLeader) {
+      await apiPost({action: 'live_end', code: liveSession.code});
+      showToast('🛑 Sesión terminada', 'info');
+    } else {
+      await apiPost({action: 'live_leave', code: liveSession.code});
+      showToast('👋 Saliste de la sesión', 'info');
+    }
+  } catch(e) {}
+
+  stopLivePolling();
+  liveSession = null;
+  var banner = document.getElementById('live-session-banner');
+  if (banner) banner.remove();
+  document.getElementById('live-sync-indicator').style.display = 'none';
+  closeLiveModal();
+}
+
+function startLivePolling() {
+  if (livePollingInterval) clearInterval(livePollingInterval);
+  if (liveSession && liveSession.isLeader) return; // Líder no hace polling
+
+  livePollingInterval = setInterval(async function() {
+    if (!liveSession) {
+      stopLivePolling();
+      return;
+    }
+    try {
+      var r = await apiGet({action: 'live_check', code: liveSession.code});
+      if (!r.ok) {
+        if (r.ended) {
+          showToast('📴 La sesión ha terminado', 'info');
+          stopLivePolling();
+          liveSession = null;
+          var banner = document.getElementById('live-session-banner');
+          if (banner) banner.remove();
+          document.getElementById('live-sync-indicator').style.display = 'none';
+        }
+        return;
+      }
+      // Verificar si hay cambios
+      var newUpdate = r.lastUpdate;
+      if (newUpdate !== lastLiveUpdate) {
+        lastLiveUpdate = newUpdate;
+        applyLiveState(r);
+      }
+    } catch(e) {}
+  }, 2500); // Polling cada 2.5 segundos
+}
+
+function stopLivePolling() {
+  if (livePollingInterval) {
+    clearInterval(livePollingInterval);
+    livePollingInterval = null;
+  }
+}
+
+function applyLiveState(state) {
+  if (!state) return;
+
+  // Cambiar canción si es diferente
+  if (state.songId && (!currentSong || String(currentSong.id) !== String(state.songId))) {
+    var newSong = songs.find(function(s) { return String(s.id) === String(state.songId); });
+    if (newSong) {
+      currentSong = newSong;
+      semitones = state.transpose || 0;
+      showView('song-view');
+      drawSong();
+      tpShowBar();
+    }
+  } else if (currentSong && state.transpose !== undefined && state.transpose !== semitones) {
+    // Solo cambió la tonalidad
+    semitones = state.transpose;
+    drawSong();
+  }
+
+  // Aplicar scroll
+  if (state.scrollY !== undefined) {
+    window.scrollTo({top: state.scrollY, behavior: 'smooth'});
+  }
+
+  // Mostrar indicador de sincronización
+  var indicator = document.getElementById('live-sync-indicator');
+  indicator.style.display = 'flex';
+  setTimeout(function() { indicator.style.display = 'none'; }, 2000);
+}
+
+// Función para que el líder envíe actualizaciones
+async function sendLiveUpdate() {
+  if (!liveSession || !liveSession.isLeader) return;
+
+  var state = {
+    songId: currentSong ? currentSong.id : '',
+    transpose: semitones || 0,
+    scrollY: Math.round(window.scrollY),
+    setlistId: currentSetlist ? currentSetlist.id : '',
+    songIndex: 0
+  };
+
+  try {
+    await apiPost({action: 'live_update', code: liveSession.code, state: state});
+  } catch(e) {}
+}
+
+// Interceptar cambios para enviar actualizaciones (solo líder)
+var originalTranspose = null;
+var originalOpenSong = null;
+
+function hookLiveUpdates() {
+  // Hook en transpose
+  if (!originalTranspose && typeof tpUp === 'function') {
+    var origTpUp = tpUp;
+    tpUp = function() {
+      origTpUp();
+      if (liveSession && liveSession.isLeader) sendLiveUpdate();
+    };
+    var origTpDown = tpDown;
+    tpDown = function() {
+      origTpDown();
+      if (liveSession && liveSession.isLeader) sendLiveUpdate();
+    };
+    originalTranspose = true;
+  }
+}
+
+// Enviar scroll cuando el líder hace scroll (con debounce)
+var liveScrollTimeout = null;
+window.addEventListener('scroll', function() {
+  if (!liveSession || !liveSession.isLeader) return;
+  if (liveScrollTimeout) clearTimeout(liveScrollTimeout);
+  liveScrollTimeout = setTimeout(sendLiveUpdate, 500);
+});
+
+// Hook al cargar canción
+var origOpenSongFn = typeof openSong === 'function' ? openSong : null;
+if (origOpenSongFn) {
+  openSong = function(id) {
+    origOpenSongFn(id);
+    if (liveSession && liveSession.isLeader) {
+      setTimeout(sendLiveUpdate, 300);
+    }
+  };
+}
+
+// Inicializar hooks
+setTimeout(hookLiveUpdates, 1000);
 </script>
 </body>
 </html>
