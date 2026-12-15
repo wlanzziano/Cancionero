@@ -409,7 +409,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v8.0.0d</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v8.0.0e</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -449,7 +449,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v8.0.0d</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v8.0.0e</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -877,7 +877,9 @@ async function apiGet(params,signal){
     const qs=new URLSearchParams({...params,token:currentUser?currentUser.token:''}).toString();
     const opts=signal?{signal}:{};
     const res=await fetch(SCRIPT_URL+'?'+qs,opts);
-    const r=await res.json();
+    const text=await res.text();
+    let r;
+    try{ r=JSON.parse(text); }catch(parseErr){ return{ok:false,error:'Respuesta inválida'}; }
     if(r.error==='No autorizado'){handleSessionExpired();throw new Error('SESSION_EXPIRED');}
     return r;
   }catch(e){
@@ -5004,12 +5006,16 @@ async function createLiveSession() {
 
   try {
     var r = await apiGet({action: 'live_create', setlistId: currentSetlist ? currentSetlist.id : ''});
-    if (r.ok) {
+    if (r && r.ok && r.code) {
       liveSession = {code: r.code, isLeader: true, leader: currentUser.name, participants: [currentUser.name]};
       showLiveSessionStatus();
+      updateLiveBanner();
       showToast('✅ Sesión creada: ' + r.code, 'success');
+    } else if (r && r.error) {
+      box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">' + r.error + '</div>' +
+        '<div class="live-actions"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cerrar</button></div>';
     } else {
-      box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">' + (r.error || 'No se pudo crear la sesión') + '</div>' +
+      box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">No se pudo crear la sesión</div>' +
         '<div class="live-actions"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cerrar</button></div>';
     }
   } catch(e) {
@@ -5166,7 +5172,7 @@ function startLivePolling() {
         applyLiveState(r);
       }
     } catch(e) {}
-  }, 2500); // Polling cada 2.5 segundos
+  }, 1500); // Polling cada 1.5 segundos
 }
 
 function stopLivePolling() {
