@@ -409,7 +409,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v8.0.0h</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v8.0.0i</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -449,7 +449,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v8.0.0h</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v8.0.0i</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -1027,25 +1027,16 @@ function tpToggle(){
   if(tpActive){btn.innerHTML='&#9646;&#9646;';btn.classList.add('active');tpStart();}
   else{btn.innerHTML='&#9654;';btn.classList.remove('active');tpPause();}
 }
-var tpLiveInterval=null;
 function tpStart(){
   if(tpInterval)clearInterval(tpInterval);
-  if(tpLiveInterval)clearInterval(tpLiveInterval);
   const msPerPx=(tpSpeed*1000)/32;
   tpInterval=setInterval(()=>{window.scrollBy({top:1,behavior:'instant'});},msPerPx);
-  // Enviar scroll a sesión en vivo cada 1 segundo si es líder
-  if(liveSession && liveSession.isLeader){
-    tpLiveInterval=setInterval(()=>{sendLiveUpdate();},1000);
-  }
 }
 function tpPause(){
   if(tpInterval){clearInterval(tpInterval);tpInterval=null;}
-  if(tpLiveInterval){clearInterval(tpLiveInterval);tpLiveInterval=null;}
   tpActive=false;
   const btn=document.getElementById('tp-auto-btn');
   if(btn){btn.innerHTML='&#9654;';btn.classList.remove('active');}
-  // Enviar última posición al pausar
-  if(liveSession && liveSession.isLeader) sendLiveUpdate();
 }
 function tpSpeedUp(){
   tpSpeed=Math.min(8,parseFloat((tpSpeed+0.1).toFixed(1)));
@@ -4132,8 +4123,8 @@ function drawSong(){
       <div class="lyrics-wrap">${secs}</div>
     </div>`;
 }
-function doTranspose(d){semitones+=d;drawSong();updateFixedBadge();if(liveSession&&liveSession.isLeader)sendLiveUpdate();}
-function resetTranspose(){if(semitones!==0){semitones=0;drawSong();updateFixedBadge();toast('↺ Tonalidad original');if(liveSession&&liveSession.isLeader)sendLiveUpdate();}}
+function doTranspose(d){semitones+=d;drawSong();updateFixedBadge();}
+function resetTranspose(){if(semitones!==0){semitones=0;drawSong();updateFixedBadge();toast('↺ Tonalidad original');}}
 function updateFixedBadge(){
   const inlineBadge=document.querySelector('#sv-controls-inline .t-badge');
   const fixedBadge=document.getElementById('fixed-tone-badge');
@@ -5195,56 +5186,23 @@ function stopLivePolling() {
 function applyLiveState(state) {
   if (!state) return;
 
-  // Cambiar canción si es diferente
+  // Solo cambiar canción si es diferente
   if (state.songId && (!currentSong || String(currentSong.id) !== String(state.songId))) {
     var newSong = songs.find(function(s) { return String(s.id) === String(state.songId); });
     if (newSong) {
       currentSong = newSong;
-      semitones = state.transpose || 0;
+      semitones = 0;
       showView('song-view');
       drawSong();
       tpShowBar();
-    }
-  } else if (currentSong && state.transpose !== undefined && state.transpose !== semitones) {
-    // Solo cambió la tonalidad
-    semitones = state.transpose;
-    drawSong();
-  }
-
-  // Sincronizar teleprompter (solo si no es líder)
-  if (liveSession && !liveSession.isLeader) {
-    // Sincronizar velocidad
-    if (state.tpSpeed !== undefined && state.tpSpeed !== tpSpeed) {
-      tpSpeed = state.tpSpeed;
-      tpUpdateDisplay();
-    }
-    // Sincronizar estado activo/pausado
-    if (state.tpActive !== undefined) {
-      if (state.tpActive && !tpActive) {
-        tpActive = true;
-        var btn = document.getElementById('tp-auto-btn');
-        if (btn) { btn.innerHTML = '&#9646;&#9646;'; btn.classList.add('active'); }
-        // No iniciar el intervalo local, solo seguir el scroll del líder
-      } else if (!state.tpActive && tpActive) {
-        tpPause();
+      window.scrollTo(0, 0);
+      // Mostrar indicador de sincronización
+      var indicator = document.getElementById('live-sync-indicator');
+      if (indicator) {
+        indicator.style.display = 'flex';
+        setTimeout(function() { indicator.style.display = 'none'; }, 1500);
       }
     }
-    // Aplicar scroll (sin smooth cuando TP activo para evitar saltos)
-    if (state.scrollY !== undefined) {
-      window.scrollTo({top: state.scrollY, behavior: state.tpActive ? 'instant' : 'smooth'});
-    }
-  } else {
-    // Aplicar scroll normal para el líder (no debería pasar pero por si acaso)
-    if (state.scrollY !== undefined) {
-      window.scrollTo({top: state.scrollY, behavior: 'smooth'});
-    }
-  }
-
-  // Mostrar indicador de sincronización
-  var indicator = document.getElementById('live-sync-indicator');
-  if (indicator) {
-    indicator.style.display = 'flex';
-    setTimeout(function() { indicator.style.display = 'none'; }, 1000);
   }
 }
 
@@ -5253,13 +5211,7 @@ async function sendLiveUpdate() {
   if (!liveSession || !liveSession.isLeader) return;
 
   var state = {
-    songId: currentSong ? currentSong.id : '',
-    transpose: semitones || 0,
-    scrollY: Math.round(window.scrollY),
-    setlistId: currentSetlist ? currentSetlist.id : '',
-    songIndex: 0,
-    tpActive: tpActive || false,
-    tpSpeed: tpSpeed || 1
+    songId: currentSong ? currentSong.id : ''
   };
 
   try {
