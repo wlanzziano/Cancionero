@@ -409,7 +409,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar</button>
     <div class="login-err" id="login-err"></div>
     <div class="login-info">¿No tienes cuenta? Pide al administrador que te agregue.</div>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v8.0.0i</div>
+    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--text3)">v8.0.0j</div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -449,7 +449,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);fo
       <div id="tag-filter-wrap" class="tag-filter-wrap" style="display:none"></div>
       <div id="alpha-bar" class="alpha-bar"></div>
       <div id="song-list"></div>
-      <div class="footer">Powered by <span>Nanolanzz</span> · v8.0.0i</div>
+      <div class="footer">Powered by <span>Nanolanzz</span> · v8.0.0j</div>
     </div>
   </div>
   <div id="song-view" style="display:none"></div>
@@ -5005,22 +5005,17 @@ async function createLiveSession() {
   var box = document.getElementById('live-modal-box');
   box.innerHTML = '<div class="live-modal-title">⏳ Creando sesión...</div>';
 
-  try {
-    var r = await apiGet({action: 'live_create', setlistId: currentSetlist ? currentSetlist.id : ''});
-    if (r && r.ok && r.code) {
-      liveSession = {code: r.code, isLeader: true, leader: currentUser.name, participants: [currentUser.name]};
-      showLiveSessionStatus();
-      updateLiveBanner();
-      showToast('✅ Sesión creada: ' + r.code, 'success');
-    } else if (r && r.error) {
-      box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">' + r.error + '</div>' +
-        '<div class="live-actions"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cerrar</button></div>';
-    } else {
-      box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">No se pudo crear la sesión</div>' +
-        '<div class="live-actions"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cerrar</button></div>';
-    }
-  } catch(e) {
-    box.innerHTML = '<div class="live-modal-title">❌ Error de red</div><div class="live-modal-sub">No se pudo conectar al servidor</div>' +
+  var r = await apiGet({action: 'live_create', setlistId: currentSetlist ? currentSetlist.id : ''});
+  if (r && r.ok && r.code) {
+    liveSession = {code: r.code, isLeader: true, leader: currentUser.name, participants: [currentUser.name]};
+    showLiveSessionStatus();
+    updateLiveBanner();
+    closeLiveModal();
+    showToast('✅ Sesión creada: ' + r.code, 'success');
+  } else {
+    // Verificar si hay error real del servidor
+    var errorMsg = (r && r.error && r.error !== 'Error de red' && r.error !== 'Respuesta inválida') ? r.error : 'Intenta de nuevo';
+    box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">' + errorMsg + '</div>' +
       '<div class="live-actions"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cerrar</button></div>';
   }
 }
@@ -5047,24 +5042,22 @@ async function joinLiveSession() {
   var box = document.getElementById('live-modal-box');
   box.innerHTML = '<div class="live-modal-title">⏳ Conectando...</div>';
 
-  try {
-    var r = await apiGet({action: 'live_join', code: code});
-    if (r.ok) {
-      liveSession = {code: r.code, isLeader: r.isLeader, leader: r.leader, participants: r.participants || []};
-      showLiveSessionStatus();
-      startLivePolling();
-      // Aplicar estado inicial
-      if (r.state && r.state.songId) {
-        applyLiveState(r.state);
-      }
-      showToast('✅ Conectado a sesión de ' + r.leader, 'success');
-    } else {
-      box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">' + (r.error || 'Código inválido') + '</div>' +
-        '<div class="live-actions"><button class="live-action-btn secondary" onclick="showJoinLiveSession()">Reintentar</button></div>';
+  var r = await apiGet({action: 'live_join', code: code});
+  if (r && r.ok && r.code) {
+    liveSession = {code: r.code, isLeader: r.isLeader, leader: r.leader, participants: r.participants || []};
+    showLiveSessionStatus();
+    updateLiveBanner();
+    startLivePolling();
+    // Aplicar estado inicial
+    if (r.state && r.state.songId) {
+      applyLiveState(r.state);
     }
-  } catch(e) {
-    box.innerHTML = '<div class="live-modal-title">❌ Error de red</div>' +
-      '<div class="live-actions"><button class="live-action-btn secondary" onclick="closeLiveModal()">Cerrar</button></div>';
+    closeLiveModal();
+    showToast('✅ Conectado a sesión de ' + r.leader, 'success');
+  } else {
+    var errorMsg = (r && r.error && r.error !== 'Error de red' && r.error !== 'Respuesta inválida') ? r.error : 'Código inválido o sesión no encontrada';
+    box.innerHTML = '<div class="live-modal-title">❌ Error</div><div class="live-modal-sub">' + errorMsg + '</div>' +
+      '<div class="live-actions"><button class="live-action-btn secondary" onclick="showJoinLiveSession()">Reintentar</button></div>';
   }
 }
 
